@@ -1,0 +1,24 @@
+# Environments
+.env
+.venv/
+venv/
+ENV/
+env.bak/
+venv.bak/
+
+# Backend
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+backend/data/chroma_db/
+
+# Frontend
+node_modules/
+dist/
+dist-ssr/
+*.local
+
+# OS
+.DS_Store
+Thumbs.db
