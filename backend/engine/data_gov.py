@@ -1,8 +1,10 @@
 """
 data.gov.in API Integration.
 Fetches structured government data for scheme filtering and validation using datagovindia.
+Supports dataset search, discovery, and download for government scheme data.
 """
 
+import logging
 import os
 from typing import Optional
 
@@ -10,6 +12,8 @@ try:
     from datagovindia import DataGovIndia
 except ImportError:
     DataGovIndia = None
+
+logger = logging.getLogger(__name__)
 
 
 class DataGovAPI:
@@ -29,24 +33,63 @@ class DataGovAPI:
             try:
                 self.client = DataGovIndia(self.api_key)
             except Exception as e:
-                print(f"⚠️ Failed to initialize DataGovIndia: {e}")
+                logger.warning("Failed to initialize DataGovIndia: %s", e)
         self._cache = {}
 
     def _fetch_data(self, resource_id: str) -> Optional[list]:
-        """Fetch data using datagovindia client"""
+        """Fetch data using datagovindia client."""
         if not self.client:
-            print("⚠️ datagovindia client not available. Using fallback data.")
             return None
-            
+        cache_key = f"resource_{resource_id}"
+        if cache_key in self._cache:
+            return self._cache[cache_key]
         try:
-            # get_data returns a pandas DataFrame
             df = self.client.get_data(resource_id)
-            if not df.empty:
-                return df.to_dict('records')
+            if df is not None and not df.empty:
+                records = df.to_dict("records")
+                self._cache[cache_key] = records
+                return records
             return None
         except Exception as e:
-            print(f"⚠️ datagovindia API error: {e}")
+            logger.warning("datagovindia API error for %s: %s", resource_id, e)
             return None
+
+    def search_datasets(self, query: str, limit: int = 10) -> list:
+        """
+        Search data.gov.in for datasets matching a query.
+        Uses the datagovindia library's search capability.
+        """
+        cache_key = f"search_{query}_{limit}"
+        if cache_key in self._cache:
+            return self._cache[cache_key]
+
+        if not self.client:
+            return []
+
+        try:
+            results = self.client.search(query, limit=limit)
+            if results is not None and not results.empty:
+                records = results.to_dict("records")
+                self._cache[cache_key] = records
+                return records
+            return []
+        except Exception as e:
+            logger.warning("datagovindia search error: %s", e)
+            return []
+
+    def get_scheme_dataset(self, scheme_name: str) -> Optional[list]:
+        """Search for and fetch a dataset related to a specific scheme."""
+        datasets = self.search_datasets(scheme_name, limit=3)
+        if not datasets:
+            return None
+        # Try fetching the first matching dataset
+        for ds in datasets:
+            resource_id = ds.get("resource_id") or ds.get("index_name", "")
+            if resource_id:
+                data = self._fetch_data(resource_id)
+                if data:
+                    return data
+        return None
 
     def get_state_income_thresholds(self, state: str) -> dict:
         """

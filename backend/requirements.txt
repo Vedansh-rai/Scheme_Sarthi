@@ -6,8 +6,5 @@ requests==2.32.3
 pydantic==2.9.2
 python-dotenv==1.0.1
 sentence-transformers==3.1.1
-datasets==3.0.0
 datagovindia==1.0.1
-pandas==2.2.3
-pdfplumber==0.11.4
 httpx<0.28.0

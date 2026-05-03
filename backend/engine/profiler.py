@@ -208,6 +208,11 @@ class UserProfiler:
     def __init__(self):
         self.questions = PROFILE_QUESTIONS
 
+    @property
+    def total_steps(self) -> int:
+        """Total number of profiling steps."""
+        return len(self.questions)
+
     def get_question(self, step: int, language: str = "en") -> Optional[dict]:
         """Get the question for a given step."""
         if step < 0 or step >= len(self.questions):

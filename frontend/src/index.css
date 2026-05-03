@@ -1,44 +1,43 @@
 /* ============================================
-   SchemeSarthi — Premium Design System
-   Dark Glassmorphism + Indian Tricolor Accents
+   SchemeSarthi — Design System
+   Restrained dark palette, navy + saffron accent
    ============================================ */
 
 /* --- CSS Custom Properties (Design Tokens) --- */
 :root {
-  /* Colors - Indian Tricolor Inspired */
-  --saffron: #FF9933;
-  --saffron-light: #FFB366;
-  --saffron-dark: #E67A00;
-  --india-green: #138808;
-  --india-green-light: #1CB30B;
-  --india-green-dark: #0D6006;
-  --navy: #000080;
-  --chakra-blue: #2563EB;
+  /* Brand accents (used sparingly) */
+  --saffron: #F59E0B;
+  --saffron-light: #FBBF24;
+  --saffron-dark: #B45309;
+  --india-green: #10B981;
+  --india-green-light: #34D399;
+  --india-green-dark: #047857;
 
-  /* Primary Palette */
-  --primary: #6366F1;
-  --primary-light: #818CF8;
-  --primary-dark: #4F46E5;
+  /* Primary Palette — cool slate / steel blue */
+  --primary: #3B82F6;
+  --primary-light: #60A5FA;
+  --primary-dark: #1D4ED8;
   --secondary: #10B981;
   --secondary-light: #34D399;
   --accent: #F59E0B;
   --accent-light: #FBBF24;
 
   /* Background & Surface */
-  --bg-primary: #06060F;
-  --bg-secondary: #0C0C1D;
-  --bg-tertiary: #12122A;
-  --surface: rgba(255, 255, 255, 0.04);
-  --surface-hover: rgba(255, 255, 255, 0.08);
-  --surface-active: rgba(255, 255, 255, 0.12);
-  --glass: rgba(255, 255, 255, 0.06);
-  --glass-border: rgba(255, 255, 255, 0.1);
-  --glass-strong: rgba(255, 255, 255, 0.1);
+  --bg-primary: #0B1220;
+  --bg-secondary: #111A2E;
+  --bg-tertiary: #18243E;
+  --surface: rgba(255, 255, 255, 0.035);
+  --surface-hover: rgba(255, 255, 255, 0.06);
+  --surface-active: rgba(255, 255, 255, 0.09);
+  --glass: rgba(255, 255, 255, 0.04);
+  --glass-border: rgba(148, 163, 184, 0.14);
+  --glass-strong: rgba(255, 255, 255, 0.08);
 
   /* Text */
   --text-primary: #F1F5F9;
-  --text-secondary: #94A3B8;
-  --text-muted: #64748B;
+  --text-secondary: #CBD5E1;
+  --text-muted: #94A3B8;
+  --text-faint: #64748B;
   --text-inverse: #0F172A;
 
   /* Status */
@@ -47,13 +46,13 @@
   --error: #EF4444;
   --info: #3B82F6;
 
-  /* Gradients */
-  --gradient-tricolor: linear-gradient(135deg, #FF9933, #FFFFFF 50%, #138808);
-  --gradient-saffron: linear-gradient(135deg, #FF9933, #FFB366);
-  --gradient-primary: linear-gradient(135deg, #6366F1, #818CF8);
-  --gradient-success: linear-gradient(135deg, #10B981, #34D399);
-  --gradient-card: linear-gradient(135deg, rgba(99, 102, 241, 0.1), rgba(16, 185, 129, 0.05));
-  --gradient-hero: linear-gradient(180deg, rgba(255, 153, 51, 0.08) 0%, rgba(6, 6, 15, 0) 50%);
+  /* Gradients (used minimally) */
+  --gradient-tricolor: linear-gradient(90deg, #FF9933 0%, #FFFFFF 50%, #138808 100%);
+  --gradient-saffron: linear-gradient(135deg, #F59E0B, #B45309);
+  --gradient-primary: linear-gradient(135deg, #3B82F6, #1D4ED8);
+  --gradient-success: linear-gradient(135deg, #10B981, #047857);
+  --gradient-card: none;
+  --gradient-hero: none;
 
   /* Spacing */
   --space-xs: 4px;
@@ -65,39 +64,39 @@
   --space-3xl: 64px;
 
   /* Typography */
-  --font-primary: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-primary: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   --font-hindi: 'Noto Sans Devanagari', 'Inter', sans-serif;
-  --font-mono: 'JetBrains Mono', 'Fira Code', monospace;
+  --font-mono: 'JetBrains Mono', ui-monospace, 'SF Mono', monospace;
 
   --text-xs: 0.75rem;
   --text-sm: 0.875rem;
-  --text-base: 1rem;
-  --text-lg: 1.125rem;
+  --text-base: 0.9375rem;
+  --text-lg: 1.0625rem;
   --text-xl: 1.25rem;
   --text-2xl: 1.5rem;
   --text-3xl: 1.875rem;
   --text-4xl: 2.25rem;
 
   /* Borders & Radius */
-  --radius-sm: 8px;
-  --radius-md: 12px;
-  --radius-lg: 16px;
-  --radius-xl: 20px;
-  --radius-2xl: 24px;
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-xl: 18px;
+  --radius-2xl: 22px;
   --radius-full: 9999px;
 
-  /* Shadows */
-  --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.3);
-  --shadow-md: 0 4px 16px rgba(0, 0, 0, 0.4);
-  --shadow-lg: 0 8px 32px rgba(0, 0, 0, 0.5);
-  --shadow-glow-primary: 0 0 20px rgba(99, 102, 241, 0.3);
-  --shadow-glow-saffron: 0 0 20px rgba(255, 153, 51, 0.3);
-  --shadow-glow-green: 0 0 20px rgba(19, 136, 8, 0.3);
+  /* Shadows (subtle) */
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.25);
+  --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.3);
+  --shadow-lg: 0 12px 30px rgba(0, 0, 0, 0.45);
+  --shadow-glow-primary: 0 0 0 3px rgba(59, 130, 246, 0.18);
+  --shadow-glow-saffron: 0 0 0 3px rgba(245, 158, 11, 0.18);
+  --shadow-glow-green: 0 0 0 3px rgba(16, 185, 129, 0.18);
 
   /* Transitions */
-  --transition-fast: 150ms ease;
-  --transition-base: 250ms ease;
-  --transition-slow: 400ms ease;
+  --transition-fast: 120ms ease;
+  --transition-base: 200ms ease;
+  --transition-slow: 320ms ease;
   --transition-spring: 500ms cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
@@ -126,15 +125,14 @@ body {
   overflow-x: hidden;
 }
 
-/* Subtle animated background */
+/* Subtle background — single tint, not three colored radials */
 body::before {
   content: '';
   position: fixed;
   inset: 0;
-  background: 
-    radial-gradient(ellipse at 20% 0%, rgba(255, 153, 51, 0.06) 0%, transparent 50%),
-    radial-gradient(ellipse at 80% 0%, rgba(19, 136, 8, 0.04) 0%, transparent 50%),
-    radial-gradient(ellipse at 50% 100%, rgba(99, 102, 241, 0.06) 0%, transparent 50%);
+  background:
+    radial-gradient(ellipse 80% 50% at 50% 0%, rgba(59, 130, 246, 0.06), transparent 60%),
+    radial-gradient(ellipse 60% 40% at 50% 100%, rgba(245, 158, 11, 0.03), transparent 60%);
   pointer-events: none;
   z-index: 0;
 }
@@ -154,7 +152,8 @@ a {
 }
 
 a:hover {
-  color: var(--saffron-light);
+  color: var(--primary);
+  text-decoration: underline;
 }
 
 /* --- Scrollbar --- */
@@ -180,7 +179,7 @@ a:hover {
   position: sticky;
   top: 0;
   z-index: 100;
-  background: rgba(6, 6, 15, 0.85);
+  background: rgba(11, 18, 32, 0.85);
   backdrop-filter: blur(20px);
   -webkit-backdrop-filter: blur(20px);
   border-bottom: 1px solid var(--glass-border);
@@ -202,17 +201,15 @@ a:hover {
 }
 
 .header-logo {
-  width: 42px;
-  height: 42px;
-  background: var(--gradient-tricolor);
+  width: 38px;
+  height: 38px;
+  background: var(--bg-secondary);
+  border: 1px solid var(--glass-border);
   border-radius: var(--radius-md);
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 1.4rem;
-  font-weight: 800;
-  color: var(--text-inverse);
-  box-shadow: var(--shadow-glow-saffron);
+  color: var(--text-primary);
   position: relative;
   overflow: hidden;
 }
@@ -220,30 +217,25 @@ a:hover {
 .header-logo::after {
   content: '';
   position: absolute;
-  inset: 0;
-  background: linear-gradient(135deg, transparent 40%, rgba(255,255,255,0.3) 50%, transparent 60%);
-  animation: shimmer 3s infinite;
-}
-
-@keyframes shimmer {
-  0% { transform: translateX(-100%); }
-  100% { transform: translateX(100%); }
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2px;
+  background: var(--saffron);
 }
 
 .header-title {
-  font-size: var(--text-xl);
-  font-weight: 700;
-  background: linear-gradient(135deg, var(--saffron), var(--text-primary), var(--india-green));
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
+  font-size: var(--text-lg);
+  font-weight: 600;
+  color: var(--text-primary);
+  letter-spacing: -0.01em;
 }
 
 .header-subtitle {
   font-size: var(--text-xs);
   color: var(--text-muted);
   font-weight: 400;
-  letter-spacing: 0.5px;
+  letter-spacing: 0.01em;
 }
 
 .header-actions {
@@ -274,9 +266,9 @@ a:hover {
 }
 
 .lang-btn.active {
-  background: var(--primary);
-  color: white;
-  box-shadow: var(--shadow-glow-primary);
+  background: var(--surface-active);
+  color: var(--text-primary);
+  font-weight: 600;
 }
 
 .status-badge {
@@ -352,14 +344,15 @@ a:hover {
 }
 
 .chat-header-avatar {
-  width: 36px;
-  height: 36px;
+  width: 32px;
+  height: 32px;
   border-radius: var(--radius-md);
-  background: var(--gradient-saffron);
+  background: var(--bg-secondary);
+  border: 1px solid var(--glass-border);
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 1.1rem;
+  color: var(--text-primary);
 }
 
 .chat-header-info h3 {
@@ -418,17 +411,20 @@ a:hover {
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 0.85rem;
   flex-shrink: 0;
   margin-top: 2px;
+  color: var(--text-secondary);
+  border: 1px solid var(--glass-border);
 }
 
 .bot .message-avatar {
-  background: var(--gradient-saffron);
+  background: var(--bg-secondary);
 }
 
 .user .message-avatar {
-  background: var(--gradient-primary);
+  background: var(--primary);
+  border-color: var(--primary);
+  color: #fff;
 }
 
 .message-bubble {
@@ -548,10 +544,10 @@ a:hover {
 }
 
 .chat-send-btn {
-  width: 42px;
-  height: 42px;
+  width: 40px;
+  height: 40px;
   border-radius: var(--radius-md);
-  background: var(--gradient-primary);
+  background: var(--primary);
   border: none;
   color: white;
   cursor: pointer;
@@ -563,7 +559,7 @@ a:hover {
 }
 
 .chat-send-btn:hover {
-  transform: scale(1.05);
+  background: var(--primary-dark);
   box-shadow: var(--shadow-glow-primary);
 }
 
@@ -597,7 +593,7 @@ a:hover {
 
 .progress-bar-fill {
   height: 100%;
-  background: var(--gradient-tricolor);
+  background: var(--primary);
   border-radius: var(--radius-full);
   transition: width var(--transition-slow);
 }
@@ -632,12 +628,10 @@ a:hover {
 
 .results-header h2 {
   font-size: var(--text-2xl);
-  font-weight: 700;
+  font-weight: 600;
   margin-bottom: var(--space-xs);
-  background: linear-gradient(135deg, var(--saffron), var(--text-primary));
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
+  color: var(--text-primary);
+  letter-spacing: -0.02em;
 }
 
 .results-header p {
@@ -663,8 +657,9 @@ a:hover {
 
 .stat-card .stat-value {
   font-size: var(--text-2xl);
-  font-weight: 700;
-  color: var(--saffron);
+  font-weight: 600;
+  color: var(--text-primary);
+  letter-spacing: -0.02em;
 }
 
 .stat-card .stat-label {
@@ -694,8 +689,8 @@ a:hover {
   top: 0;
   left: 0;
   right: 0;
-  height: 3px;
-  background: var(--gradient-tricolor);
+  height: 2px;
+  background: var(--primary);
   opacity: 0;
   transition: opacity var(--transition-base);
 }
@@ -718,11 +713,33 @@ a:hover {
   gap: var(--space-md);
 }
 
+.scheme-card-title-row {
+  display: flex;
+  gap: var(--space-md);
+  align-items: flex-start;
+  flex: 1;
+  min-width: 0;
+}
+
+.scheme-card-icon {
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
+  border-radius: var(--radius-md);
+  background: var(--bg-secondary);
+  border: 1px solid var(--glass-border);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--primary-light);
+}
+
 .scheme-card-title {
   font-size: var(--text-lg);
   font-weight: 600;
   color: var(--text-primary);
   flex: 1;
+  letter-spacing: -0.01em;
 }
 
 .scheme-card-ministry {
@@ -858,11 +875,12 @@ a:hover {
 }
 
 .btn-primary {
-  background: var(--gradient-primary);
+  background: var(--primary);
   color: white;
 }
 
 .btn-primary:hover {
+  background: var(--primary-dark);
   transform: translateY(-1px);
   box-shadow: var(--shadow-glow-primary);
 }
@@ -879,12 +897,13 @@ a:hover {
 }
 
 .btn-saffron {
-  background: var(--gradient-saffron);
+  background: var(--saffron);
   color: var(--text-inverse);
   font-weight: 600;
 }
 
 .btn-saffron:hover {
+  background: var(--saffron-light);
   transform: translateY(-1px);
   box-shadow: var(--shadow-glow-saffron);
 }
@@ -959,9 +978,9 @@ a:hover {
 }
 
 .close-btn:hover {
-  background: var(--error);
-  color: white;
-  border-color: var(--error);
+  background: var(--surface-hover);
+  color: var(--text-primary);
+  border-color: var(--text-faint);
 }
 
 .checklist-body {
@@ -1160,26 +1179,36 @@ a:hover {
 }
 
 .welcome-icon {
-  width: 80px;
-  height: 80px;
+  width: 72px;
+  height: 72px;
   border-radius: var(--radius-xl);
-  background: var(--gradient-tricolor);
+  background: var(--bg-secondary);
+  border: 1px solid var(--glass-border);
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 2.5rem;
   margin-bottom: var(--space-lg);
-  box-shadow: var(--shadow-glow-saffron);
+  color: var(--text-primary);
+  position: relative;
+}
+
+.welcome-icon::after {
+  content: '';
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: 0;
+  height: 2px;
+  background: var(--saffron);
+  border-radius: var(--radius-full);
 }
 
 .welcome-screen h2 {
   font-size: var(--text-3xl);
-  font-weight: 700;
+  font-weight: 600;
   margin-bottom: var(--space-md);
-  background: linear-gradient(135deg, var(--saffron), var(--text-primary), var(--india-green));
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
+  color: var(--text-primary);
+  letter-spacing: -0.02em;
 }
 
 .welcome-screen p {
@@ -1208,7 +1237,7 @@ a:hover {
 }
 
 .welcome-feature-icon {
-  color: var(--saffron);
+  color: var(--primary-light);
   flex-shrink: 0;
   margin-top: 2px;
 }
@@ -1229,12 +1258,12 @@ a:hover {
 }
 
 .loading-spinner {
-  width: 48px;
-  height: 48px;
-  border: 3px solid var(--glass-border);
-  border-top-color: var(--saffron);
+  width: 40px;
+  height: 40px;
+  border: 2px solid var(--glass-border);
+  border-top-color: var(--primary);
   border-radius: 50%;
-  animation: spin 1s linear infinite;
+  animation: spin 0.9s linear infinite;
 }
 
 @keyframes spin {

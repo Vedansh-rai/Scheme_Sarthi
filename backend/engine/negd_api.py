@@ -3,9 +3,12 @@ National e-Governance Division (NeGD) / UMANG API Integration.
 Provides real-time scheme validation, application links, and status tracking.
 """
 
+import logging
 import os
 import requests
 from typing import Optional
+
+logger = logging.getLogger(__name__)
 
 
 class NeGDAPI:
@@ -78,7 +81,7 @@ class NeGDAPI:
                     "confidence": "high"
                 }
         except requests.exceptions.RequestException as e:
-            print(f"⚠️ NeGD API error: {e}")
+            logger.warning("NeGD API error: %s", e)
 
         return self._fallback_validate(scheme_id, profile)
 

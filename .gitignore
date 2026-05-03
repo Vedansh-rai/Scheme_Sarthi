@@ -12,6 +12,9 @@ __pycache__/
 *$py.class
 *.so
 backend/data/chroma_db/
+backend/backend.log
+backend/output.json
+*.log
 
 # Frontend
 node_modules/

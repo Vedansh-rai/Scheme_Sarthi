@@ -54,8 +54,14 @@ class EligibilityMatcher:
         score = 0
         max_score = 100
         reasons = []
-        disqualifiers = []
+        disqualifiers = []  # list of {"text": str, "severity": "hard"|"soft"}
         data_sources = []
+
+        def _hard(text: str) -> None:
+            disqualifiers.append({"text": text, "severity": "hard"})
+
+        def _soft(text: str) -> None:
+            disqualifiers.append({"text": text, "severity": "soft"})
 
         # --- 1. NeGD API result (highest priority) ---
         if negd_result and negd_result.get("eligible") is not None:
@@ -96,7 +102,7 @@ class EligibilityMatcher:
             score += self.WEIGHTS["age"]
             reasons.append(f"Age {age} is within eligible range ({min_age}-{max_age})")
         else:
-            disqualifiers.append(f"Age {age} is outside eligible range ({min_age}-{max_age})")
+            _hard(f"Age {age} is outside eligible range ({min_age}-{max_age})")
 
         # --- 3. Gender check ---
         gender = profile.get("gender", "").lower()
@@ -106,7 +112,7 @@ class EligibilityMatcher:
             if scheme_gender != "all":
                 reasons.append(f"Scheme is specifically for {scheme_gender} applicants")
         else:
-            disqualifiers.append(f"Scheme is only for {scheme_gender} applicants")
+            _hard(f"Scheme is only for {scheme_gender} applicants")
 
         # --- 4. Income check ---
         income = profile.get("income", 0)
@@ -134,36 +140,39 @@ class EligibilityMatcher:
             else:
                 reasons.append("No income restriction for this scheme")
         else:
-            disqualifiers.append(f"Income ₹{income:,} exceeds limit of ₹{effective_max_income:,}")
+            _hard(f"Income ₹{income:,} exceeds limit of ₹{effective_max_income:,}")
 
         # --- 5. Occupation check ---
         occupation = profile.get("occupation", "").lower()
         eligible_occupations = [o.lower() for o in eligibility.get("occupation", [])]
-        if occupation in eligible_occupations:
+        if not eligible_occupations or occupation in eligible_occupations:
             score += self.WEIGHTS["occupation"]
-            reasons.append(f"Occupation '{occupation}' is eligible for this scheme")
+            if eligible_occupations:
+                reasons.append(f"Occupation '{occupation}' is eligible for this scheme")
         else:
-            disqualifiers.append(
+            _hard(
                 f"Occupation '{occupation}' is not in eligible list: {', '.join(eligible_occupations)}"
             )
 
         # --- 6. Category check ---
         category = profile.get("category", "").lower()
         eligible_categories = [c.lower() for c in eligibility.get("category", [])]
-        if category in eligible_categories:
+        if not eligible_categories or category in eligible_categories:
             score += self.WEIGHTS["category"]
-            reasons.append(f"Category '{category.upper()}' is eligible")
+            if eligible_categories:
+                reasons.append(f"Category '{category.upper()}' is eligible")
         else:
-            disqualifiers.append(f"Category '{category.upper()}' is not eligible for this scheme")
+            _hard(f"Category '{category.upper()}' is not eligible for this scheme")
 
         # --- 7. Area check ---
         area = profile.get("area", "").lower()
         eligible_areas = [a.lower() for a in eligibility.get("area", [])]
-        if area in eligible_areas:
+        if not eligible_areas or area in eligible_areas:
             score += self.WEIGHTS["area"]
-            reasons.append(f"{'Rural' if area == 'rural' else 'Urban'} area is eligible")
+            if eligible_areas:
+                reasons.append(f"{'Rural' if area == 'rural' else 'Urban'} area is eligible")
         else:
-            disqualifiers.append(f"Scheme is only for {', '.join(eligible_areas)} areas")
+            _hard(f"Scheme is only for {', '.join(eligible_areas)} areas")
 
         # --- 8. Education check ---
         education = profile.get("education", "any").lower()
@@ -172,22 +181,37 @@ class EligibilityMatcher:
         required_level = self.EDUCATION_LEVELS.get(required_education, 0)
         if required_education == "any" or user_level >= required_level:
             score += self.WEIGHTS["education"]
-            reasons.append("Education qualification met")
+            if required_education != "any":
+                reasons.append("Education qualification met")
         else:
-            disqualifiers.append(
+            _soft(
                 f"Minimum education required: {required_education.replace('_', ' ')}"
             )
 
         # --- 9. Special conditions ---
         special_reqs = eligibility.get("special", [])
         if not special_reqs:
+            # No special requirement: don't penalize.
             score += self.WEIGHTS["special"]
         else:
             user_specials = [s.lower() for s in profile.get("special_conditions", [])]
             matched = [s for s in special_reqs if s.lower() in user_specials]
+            # Check if any required special is something the profiler actually asks about.
+            asked_specials = {
+                "widow", "ex_serviceman", "bpl", "senior_citizen",
+                "pregnant", "girl_child", "artisan",
+            }
+            requirement_is_asked = any(s.lower() in asked_specials for s in special_reqs)
             if matched:
                 score += self.WEIGHTS["special"]
                 reasons.append(f"Special condition matched: {', '.join(matched)}")
+            elif not requirement_is_asked:
+                # We never asked the user; give benefit of the doubt rather than penalize.
+                score += self.WEIGHTS["special"]
+            else:
+                _soft(
+                    f"Scheme expects: {', '.join(special_reqs)}"
+                )
 
         # --- 10. ChromaDB similarity bonus ---
         if chromadb_similarity > 0:
@@ -198,15 +222,8 @@ class EligibilityMatcher:
         # Calculate percentage
         percentage = round((score / max_score) * 100, 1)
 
-        # Determine overall eligibility
-        # Eligible if no hard disqualifiers on mandatory fields (age, gender, category)
-        has_hard_disqualifier = any(
-            "outside eligible range" in d or
-            "only for" in d.lower() or
-            "not eligible" in d.lower()
-            for d in disqualifiers[:3]  # First 3 are hard criteria
-        )
-
+        # Determine overall eligibility from disqualifier severity (not list position).
+        has_hard_disqualifier = any(d["severity"] == "hard" for d in disqualifiers)
         eligible = not has_hard_disqualifier and percentage >= 40
 
         if not data_sources:
@@ -220,7 +237,8 @@ class EligibilityMatcher:
             "percentage": percentage,
             "eligible": eligible,
             "reasons": reasons,
-            "disqualifiers": disqualifiers,
+            # Backward-compatible: callers expect a flat list of strings.
+            "disqualifiers": [d["text"] for d in disqualifiers],
             "data_sources": data_sources,
         }
 

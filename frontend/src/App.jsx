@@ -7,9 +7,14 @@ import { useState, useEffect, useRef, useCallback } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import {
   Send, FileText, ClipboardList, ExternalLink,
-  Check, X, ChevronRight, Shield, Search,
-  Loader2, Users, Sparkles,
+  Check, X, Shield, Search,
+  Loader2, Sparkles,
   CheckCircle, AlertCircle, Lightbulb, ArrowRight,
+  MessageCircleQuestion, Bot, User, Landmark,
+  MapPin, Wheat, Home, HeartPulse, GraduationCap,
+  Briefcase, Wallet, PiggyBank, ShieldCheck, Zap,
+  Users, Banknote, Hammer, UserSquare2, Sun, Target,
+  Tag,
 } from 'lucide-react'
 import { api } from './api'
 import './App.css'
@@ -27,10 +32,26 @@ const msg = (type, content, questionData = null) => ({
 })
 
 const categoryIcons = {
-  agriculture: '🌾', housing: '🏠', health: '🏥', education: '🎓',
-  employment: '💼', business: '💰', savings: '🏦', insurance: '🛡️',
-  energy: '⚡', pension: '👴', financial_inclusion: '🏧', artisan: '🎨',
-  women: '👩', solar: '☀️', internship: '🎯',
+  agriculture: Wheat,
+  housing: Home,
+  health: HeartPulse,
+  education: GraduationCap,
+  employment: Briefcase,
+  business: Wallet,
+  savings: PiggyBank,
+  insurance: ShieldCheck,
+  energy: Zap,
+  pension: UserSquare2,
+  financial_inclusion: Banknote,
+  artisan: Hammer,
+  women: Users,
+  solar: Sun,
+  internship: Target,
+}
+
+const CategoryIcon = ({ tag, size = 16, className }) => {
+  const Icon = categoryIcons[tag] || Tag
+  return <Icon size={size} className={className} aria-hidden="true" />
 }
 
 const eligLevel = (score) =>
@@ -45,7 +66,9 @@ function Header({ language, onLang, status }) {
     <header className="header">
       <div className="header-inner">
         <div className="header-brand">
-          <div className="header-logo">🏛</div>
+          <div className="header-logo" aria-hidden="true">
+            <Landmark size={20} strokeWidth={2.2} />
+          </div>
           <div>
             <div className="header-title">SchemeSarthi</div>
             <div className="header-subtitle">
@@ -57,18 +80,20 @@ function Header({ language, onLang, status }) {
         </div>
         <div className="header-actions">
           <div className="lang-toggle">
-            <button
-              className={`lang-btn ${language === 'en' ? 'active' : ''}`}
-              onClick={() => onLang('en')}
-            >
-              EN
-            </button>
-            <button
-              className={`lang-btn ${language === 'hi' ? 'active' : ''}`}
-              onClick={() => onLang('hi')}
-            >
-              हिं
-            </button>
+          <button
+            className={`lang-btn ${language === 'en' ? 'active' : ''}`}
+            onClick={() => onLang('en')}
+            aria-pressed={language === 'en'}
+          >
+            EN
+          </button>
+          <button
+            className={`lang-btn ${language === 'hi' ? 'active' : ''}`}
+            onClick={() => onLang('hi')}
+            aria-pressed={language === 'hi'}
+          >
+            हिं
+          </button>
           </div>
           <div className="status-badge">
             <span
@@ -100,7 +125,9 @@ function Header({ language, onLang, status }) {
 function TypingIndicator() {
   return (
     <div className="chat-message bot">
-      <div className="message-avatar">🏛</div>
+      <div className="message-avatar" aria-hidden="true">
+        <Landmark size={14} />
+      </div>
       <div className="message-bubble">
         <div className="typing-indicator">
           <div className="typing-dot" />
@@ -148,8 +175,8 @@ function ChatMessage({ message, active, onAnswer, language }) {
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.3 }}
     >
-      <div className="message-avatar">
-        {message.type === 'bot' ? '🏛' : '👤'}
+      <div className="message-avatar" aria-hidden="true">
+        {message.type === 'bot' ? <Landmark size={14} /> : <User size={14} />}
       </div>
       <div className="message-bubble">
         <div style={{ whiteSpace: 'pre-line' }}>{message.content}</div>
@@ -268,7 +295,9 @@ function ChatPanel({
       <div className="chat-container">
         {/* Header */}
         <div className="chat-header">
-          <div className="chat-header-avatar">🏛</div>
+          <div className="chat-header-avatar" aria-hidden="true">
+            <Landmark size={16} />
+          </div>
           <div className="chat-header-info">
             <h3>
               {language === 'hi' ? 'योजना सलाहकार' : 'Scheme Advisor'}
@@ -382,8 +411,9 @@ function WelcomeScreen({ language }) {
         initial={{ scale: 0 }}
         animate={{ scale: 1 }}
         transition={{ type: 'spring', stiffness: 200, damping: 10 }}
+        aria-hidden="true"
       >
-        🏛
+        <Landmark size={28} strokeWidth={2.2} />
       </motion.div>
       <motion.h2
         initial={{ opacity: 0, y: 20 }}
@@ -479,7 +509,6 @@ function ProfileSummary({ profile, language }) {
 
 function SchemeCard({ scheme, language, onChecklist, onFormAssist, index }) {
   const level = eligLevel(scheme.eligibility_score)
-  const icon = categoryIcons[scheme.category_tag] || '📋'
 
   return (
     <motion.div
@@ -489,11 +518,14 @@ function SchemeCard({ scheme, language, onChecklist, onFormAssist, index }) {
       transition={{ delay: index * 0.08 }}
     >
       <div className="scheme-card-header">
-        <div>
-          <div className="scheme-card-title">
-            {icon} {scheme.name}
+        <div className="scheme-card-title-row">
+          <span className="scheme-card-icon" aria-hidden="true">
+            <CategoryIcon tag={scheme.category_tag} size={18} />
+          </span>
+          <div>
+            <div className="scheme-card-title">{scheme.name}</div>
+            <div className="scheme-card-ministry">{scheme.ministry}</div>
           </div>
-          <div className="scheme-card-ministry">{scheme.ministry}</div>
         </div>
         <div className={`eligibility-badge ${level}`}>
           {scheme.eligibility_score}%{' '}
@@ -505,7 +537,7 @@ function SchemeCard({ scheme, language, onChecklist, onFormAssist, index }) {
 
       {scheme.benefits && (
         <div className="scheme-card-benefits">
-          <h4>{language === 'hi' ? '💰 लाभ' : '💰 Benefits'}</h4>
+          <h4>{language === 'hi' ? 'लाभ' : 'Benefits'}</h4>
           <p>{scheme.benefits}</p>
         </div>
       )}
@@ -513,11 +545,11 @@ function SchemeCard({ scheme, language, onChecklist, onFormAssist, index }) {
       {scheme.eligibility_reasons?.length > 0 && (
         <div className="scheme-card-reasons">
           <h4>
-            {language === 'hi' ? '✅ पात्रता कारण' : '✅ Why You Qualify'}
+            {language === 'hi' ? 'पात्रता कारण' : 'Why You Qualify'}
           </h4>
           {scheme.eligibility_reasons.map((r, i) => (
             <div key={i} className="reason-item">
-              <CheckCircle size={14} className="reason-icon" />
+              <CheckCircle size={14} className="reason-icon" aria-hidden="true" />
               <span>{r}</span>
             </div>
           ))}
@@ -527,7 +559,7 @@ function SchemeCard({ scheme, language, onChecklist, onFormAssist, index }) {
       {scheme.disqualifiers?.length > 0 && (
         <div className="scheme-card-reasons">
           <h4 style={{ color: 'var(--warning)' }}>
-            {language === 'hi' ? '⚠️ ध्यान दें' : '⚠️ Notes'}
+            {language === 'hi' ? 'ध्यान दें' : 'Notes'}
           </h4>
           {scheme.disqualifiers.map((d, i) => (
             <div key={i} className="reason-item">
@@ -538,6 +570,7 @@ function SchemeCard({ scheme, language, onChecklist, onFormAssist, index }) {
                   flexShrink: 0,
                   marginTop: 2,
                 }}
+                aria-hidden="true"
               />
               <span>{d}</span>
             </div>
@@ -610,10 +643,11 @@ function ChecklistModal({ data, language, onClose }) {
       >
         <div className="checklist-header">
           <h3>
-            📋 {data.scheme_name} —{' '}
+            <ClipboardList size={18} aria-hidden="true" style={{ marginRight: 6, verticalAlign: '-3px' }} />
+            {data.scheme_name} —{' '}
             {language === 'hi' ? 'दस्तावेज़ चेकलिस्ट' : 'Document Checklist'}
           </h3>
-          <button className="close-btn" onClick={onClose}>
+          <button className="close-btn" onClick={onClose} aria-label="Close dialog">
             <X size={16} />
           </button>
         </div>
@@ -672,9 +706,13 @@ function ChecklistModal({ data, language, onClose }) {
                 style={{
                   color: 'var(--primary-light)',
                   marginBottom: 8,
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 6,
                 }}
               >
-                💡 {language === 'hi' ? 'मार्गदर्शन' : 'Guidance'}
+                <Lightbulb size={14} aria-hidden="true" />
+                {language === 'hi' ? 'मार्गदर्शन' : 'Guidance'}
               </h4>
               {data.guidance}
             </div>
@@ -743,11 +781,14 @@ function FormAssistModal({ data, language, onClose }) {
                 <span>{field.hint}</span>
               </div>
               {field.common_mistake && (
-                <div className="form-warning">⚠️ {field.common_mistake}</div>
+                <div className="form-warning">
+                  <AlertCircle size={13} aria-hidden="true" style={{ verticalAlign: '-2px', marginRight: 4 }} />
+                  {field.common_mistake}
+                </div>
               )}
               {field.suggested_value && (
                 <div className="form-suggestion">
-                  ✨{' '}
+                  <Sparkles size={13} aria-hidden="true" style={{ verticalAlign: '-2px', marginRight: 4 }} />
                   {language === 'hi' ? 'सुझाव:' : 'Suggested:'}{' '}
                   {field.suggested_value}
                 </div>
@@ -772,9 +813,12 @@ function FormAssistModal({ data, language, onClose }) {
                 style={{
                   color: 'var(--primary-light)',
                   marginBottom: 8,
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 6,
                 }}
               >
-                📋{' '}
+                <ClipboardList size={14} aria-hidden="true" />
                 {language === 'hi'
                   ? 'विस्तृत सहायता'
                   : 'Detailed Guidance'}
@@ -785,6 +829,211 @@ function FormAssistModal({ data, language, onClose }) {
         </div>
       </motion.div>
     </motion.div>
+  )
+}
+
+/* ================================================================
+   Ask Agent Panel — Free-form Q&A about schemes
+   ================================================================ */
+
+function AskAgentPanel({ language, profile }) {
+  const [agentMessages, setAgentMessages] = useState([
+    {
+      id: 1,
+      role: 'agent',
+      text:
+        language === 'hi'
+          ? 'नमस्ते। मैं SchemeSarthi AI हूँ। किसी भी सरकारी योजना, सब्सिडी, या कल्याणकारी कार्यक्रम के बारे में पूछें।\n\nउदाहरण:\n• "PM Kisan के लिए कौन पात्र है?"\n• "छात्रों के लिए कौन सी योजनाएं हैं?"\n• "आयुष्मान भारत में कैसे आवेदन करें?"'
+          : 'Hello. I\'m SchemeSarthi AI. Ask about any government scheme, subsidy, or welfare program.\n\nExamples:\n• "Who is eligible for PM Kisan?"\n• "What schemes are available for students?"\n• "How to apply for Ayushman Bharat?"\n• "What subsidies can I get for housing?"',
+    },
+  ])
+  const [agentInput, setAgentInput] = useState('')
+  const [agentLoading, setAgentLoading] = useState(false)
+  const endRef = useRef(null)
+
+  useEffect(() => {
+    endRef.current?.scrollIntoView({ behavior: 'smooth' })
+  }, [agentMessages, agentLoading])
+
+  const askQuestion = async (e) => {
+    e.preventDefault()
+    const q = agentInput.trim()
+    if (!q || agentLoading) return
+
+    setAgentInput('')
+    setAgentMessages((prev) => [
+      ...prev,
+      { id: Date.now(), role: 'user', text: q },
+    ])
+    setAgentLoading(true)
+
+    try {
+      const res = await api.askAgent(q, profile, language)
+      setAgentMessages((prev) => [
+        ...prev,
+        {
+          id: Date.now() + 1,
+          role: 'agent',
+          text: res.answer,
+          related: res.related_schemes,
+          sources: res.sources_used,
+        },
+      ])
+    } catch {
+      setAgentMessages((prev) => [
+        ...prev,
+        {
+          id: Date.now() + 1,
+          role: 'agent',
+          text:
+            language === 'hi'
+              ? 'क्षमा करें, उत्तर देने में समस्या हुई। कृपया पुनः प्रयास करें।'
+              : 'Sorry, I had trouble answering. Please try again.',
+        },
+      ])
+    }
+    setAgentLoading(false)
+  }
+
+  const suggestedQuestions =
+    language === 'hi'
+      ? [
+          'छात्रों के लिए कौन सी योजनाएं हैं?',
+          'PM Kisan के लिए कैसे आवेदन करें?',
+          'महिलाओं के लिए सब्सिडी योजनाएं',
+          'आयुष्मान भारत में पात्रता क्या है?',
+        ]
+      : [
+          'What schemes are available for students?',
+          'How to apply for PM Kisan?',
+          'Subsidies for women entrepreneurs',
+          'Am I eligible for Ayushman Bharat?',
+        ]
+
+  return (
+    <div className="ask-agent-panel">
+      <div className="ask-agent-header">
+        <Bot size={20} />
+        <div>
+          <h3>{language === 'hi' ? 'AI एजेंट से पूछें' : 'Ask the AI Agent'}</h3>
+          <span>
+            {language === 'hi'
+              ? 'किसी भी सरकारी योजना के बारे में पूछें'
+              : 'Ask about any government scheme or subsidy'}
+          </span>
+        </div>
+      </div>
+
+      <div className="ask-agent-messages">
+        {agentMessages.map((m) => (
+          <div key={m.id} className={`ask-msg ${m.role}`}>
+            <div className="ask-msg-avatar" aria-hidden="true">
+              {m.role === 'agent' ? <Landmark size={14} /> : <User size={14} />}
+            </div>
+            <div className="ask-msg-bubble">
+              <div style={{ whiteSpace: 'pre-line' }}>{m.text}</div>
+
+              {m.related && m.related.length > 0 && (
+                <div className="ask-related-schemes">
+                  <div className="ask-related-title">
+                    {language === 'hi' ? 'संबंधित योजनाएं' : 'Related schemes'}
+                  </div>
+                  {m.related.map((s) => (
+                    <div key={s.scheme_id} className="ask-related-item">
+                      <span className="ask-related-name">
+                        <CategoryIcon tag={s.category_tag} size={12} />
+                        <span style={{ marginLeft: 6 }}>{s.name}</span>
+                      </span>
+                      <div className="ask-related-meta">
+                        {s.eligibility_score != null && (
+                          <span
+                            className={`ask-elig-badge ${eligLevel(s.eligibility_score)}`}
+                          >
+                            {s.eligibility_score}% {language === 'hi' ? 'पात्र' : 'match'}
+                          </span>
+                        )}
+                        {s.application_url && (
+                          <a
+                            href={s.application_url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="ask-apply-link"
+                          >
+                            <ExternalLink size={12} />
+                            {language === 'hi' ? 'आवेदन' : 'Apply'}
+                          </a>
+                        )}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {m.sources && (
+                <div className="ask-sources">
+                  {m.sources.chromadb && <span className="ask-source-tag">ChromaDB</span>}
+                  {m.sources.local_db && <span className="ask-source-tag">Local DB</span>}
+                  {m.sources.llm && <span className="ask-source-tag">Groq AI</span>}
+                </div>
+              )}
+            </div>
+          </div>
+        ))}
+
+        {agentLoading && (
+          <div className="ask-msg agent">
+            <div className="ask-msg-avatar" aria-hidden="true">
+              <Landmark size={14} />
+            </div>
+            <div className="ask-msg-bubble">
+              <div className="typing-indicator">
+                <div className="typing-dot" />
+                <div className="typing-dot" />
+                <div className="typing-dot" />
+              </div>
+            </div>
+          </div>
+        )}
+        <div ref={endRef} />
+      </div>
+
+      {agentMessages.length <= 1 && !agentLoading && (
+        <div className="ask-suggestions">
+          {suggestedQuestions.map((q, i) => (
+            <button
+              key={i}
+              className="ask-suggestion-btn"
+              onClick={() => {
+                setAgentInput(q)
+              }}
+            >
+              <Sparkles size={12} /> {q}
+            </button>
+          ))}
+        </div>
+      )}
+
+      <form className="ask-agent-input-area" onSubmit={askQuestion}>
+        <input
+          className="ask-agent-input"
+          placeholder={
+            language === 'hi'
+              ? 'किसी भी योजना के बारे में पूछें...'
+              : 'Ask about any scheme, subsidy, or benefit...'
+          }
+          value={agentInput}
+          onChange={(e) => setAgentInput(e.target.value)}
+          disabled={agentLoading}
+        />
+        <button
+          type="submit"
+          className="ask-agent-send"
+          disabled={!agentInput.trim() || agentLoading}
+        >
+          {agentLoading ? <Loader2 size={18} className="spin" /> : <Send size={18} />}
+        </button>
+      </form>
+    </div>
   )
 }
 
@@ -863,7 +1112,9 @@ function ResultsPanel({
 
       {results.eligible_schemes.length === 0 ? (
         <div className="empty-state">
-          <div className="empty-state-icon">🔍</div>
+          <div className="empty-state-icon" aria-hidden="true">
+            <Search size={40} />
+          </div>
           <p>
             {language === 'hi'
               ? 'कोई पात्र योजना नहीं मिली।'
@@ -907,6 +1158,7 @@ export default function App() {
   const [checklist, setChecklist] = useState(null)
   const [formAssist, setFormAssist] = useState(null)
   const [status, setStatus] = useState('checking')
+  const [rightTab, setRightTab] = useState('results') // 'results' | 'ask'
 
   /* ---------- profile helpers ---------- */
   const updateProfile = useCallback((field, value) => {
@@ -953,7 +1205,7 @@ export default function App() {
     setMessages([
       msg(
         'bot',
-        "Welcome! 🙏 I'm SchemeSarthi, your AI assistant for finding government schemes you're eligible for.\n\nLet me ask you a few simple questions to find the best schemes for you."
+        "Welcome. I'm SchemeSarthi, your assistant for finding government schemes you're eligible for. Answer a few questions and I'll find the best matches for you."
       ),
     ])
     const t = setTimeout(() => loadQuestion(0, 'en'), 800)
@@ -973,8 +1225,8 @@ export default function App() {
         setMatching(true)
         addBot(
           lang === 'hi'
-            ? '✅ बहुत बढ़िया! आपकी प्रोफ़ाइल पूरी हो गई है। अब मैं आपके लिए सबसे उपयुक्त सरकारी योजनाएं खोज रहा हूँ...'
-            : "✅ Great! Your profile is complete. I'm now finding the best government schemes for you..."
+            ? 'बहुत अच्छा। आपकी प्रोफ़ाइल पूरी हो गई है। मैं आपके लिए सबसे उपयुक्त सरकारी योजनाएं खोज रहा हूँ…'
+            : "Great. Your profile is complete. I'm now finding the best government schemes for you…"
         )
         setIsTyping(false)
         doMatch(lang, latestProfile || profileRef.current)
@@ -984,7 +1236,7 @@ export default function App() {
       addBot(q.question, q)
     } catch {
       addBot(
-        '⚠️ Could not load question. Make sure the backend is running on port 8000.\n\nRun: cd backend && python main.py'
+        'Could not load question. Make sure the backend is running on port 8000.\n\nRun: cd backend && python main.py'
       )
     }
     setIsTyping(false)
@@ -1021,12 +1273,12 @@ export default function App() {
         await loadQuestion(nextStep, lang, latestProfile)
       } else {
         setIsTyping(false)
-        addBot(`⚠️ ${res.error}\n\n${activeQ.question}`, activeQ)
+        addBot(`${res.error}\n\n${activeQ.question}`, activeQ)
         setCurQ(activeQ)
       }
     } catch {
       setIsTyping(false)
-      addBot('⚠️ Error validating answer. Please try again.')
+      addBot('Error validating answer. Please try again.')
       setCurQ(activeQ)
     }
   }
@@ -1065,15 +1317,15 @@ export default function App() {
       addBot(
         r.eligible_count > 0
           ? lang === 'hi'
-            ? `🎉 मैंने ${r.total_schemes_analyzed} योजनाओं का विश्लेषण किया और ${r.eligible_count} योजनाएं आपके लिए पात्र पाई!\n\n👉 दाईं ओर अपनी पात्र योजनाएं देखें।`
-            : `🎉 I analyzed ${r.total_schemes_analyzed} schemes and found ${r.eligible_count} schemes you're eligible for!\n\n👉 Check your eligible schemes on the right panel.`
+            ? `मैंने ${r.total_schemes_analyzed} योजनाओं का विश्लेषण किया और ${r.eligible_count} योजनाएं आपके लिए पात्र पाईं। दाईं ओर अपनी पात्र योजनाएं देखें।`
+            : `I analyzed ${r.total_schemes_analyzed} schemes and found ${r.eligible_count} you're eligible for. Check your eligible schemes on the right panel.`
           : lang === 'hi'
             ? 'दुर्भाग्यवश, कोई पात्र योजना नहीं मिली।'
             : 'Unfortunately, no eligible schemes found for your profile.'
       )
     } catch {
       addBot(
-        '⚠️ Error matching schemes. Make sure the backend is running.'
+        'Error matching schemes. Make sure the backend is running.'
       )
     }
     setMatching(false)
@@ -1121,30 +1373,80 @@ export default function App() {
         <AnimatePresence mode="wait">
           {done ? (
             <motion.div
-              key="results"
+              key="results-area"
               initial={{ opacity: 0, x: 20 }}
               animate={{ opacity: 1, x: 0 }}
               exit={{ opacity: 0, x: 20 }}
-              style={{ flex: 1, minWidth: 0 }}
+              style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}
             >
-              <ResultsPanel
-                results={results}
-                profile={profile}
-                language={language}
-                loading={matching}
-                onChecklist={openChecklist}
-                onFormAssist={openFormAssist}
-              />
+              {/* Tab Switcher */}
+              <div className="right-tab-bar">
+                <button
+                  className={`right-tab-btn ${rightTab === 'results' ? 'active' : ''}`}
+                  onClick={() => setRightTab('results')}
+                >
+                  <Shield size={16} />
+                  {language === 'hi' ? 'योजनाएं' : 'Schemes'}
+                  {results && (
+                    <span className="right-tab-count">{results.eligible_count}</span>
+                  )}
+                </button>
+                <button
+                  className={`right-tab-btn ${rightTab === 'ask' ? 'active' : ''}`}
+                  onClick={() => setRightTab('ask')}
+                >
+                  <MessageCircleQuestion size={16} />
+                  {language === 'hi' ? 'AI से पूछें' : 'Ask Agent'}
+                </button>
+              </div>
+
+              {rightTab === 'results' ? (
+                <ResultsPanel
+                  results={results}
+                  profile={profile}
+                  language={language}
+                  loading={matching}
+                  onChecklist={openChecklist}
+                  onFormAssist={openFormAssist}
+                />
+              ) : (
+                <AskAgentPanel
+                  language={language}
+                  profile={profileRef.current}
+                />
+              )}
             </motion.div>
           ) : (
             <motion.div
-              key="welcome"
+              key="welcome-area"
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
-              style={{ flex: 1, minWidth: 0 }}
+              style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}
             >
-              <WelcomeScreen language={language} />
+              {/* Pre-profiling: show Ask Agent tab too */}
+              <div className="right-tab-bar">
+                <button
+                  className={`right-tab-btn ${rightTab === 'results' ? 'active' : ''}`}
+                  onClick={() => setRightTab('results')}
+                >
+                  <Sparkles size={16} />
+                  {language === 'hi' ? 'स्वागत' : 'Welcome'}
+                </button>
+                <button
+                  className={`right-tab-btn ${rightTab === 'ask' ? 'active' : ''}`}
+                  onClick={() => setRightTab('ask')}
+                >
+                  <MessageCircleQuestion size={16} />
+                  {language === 'hi' ? 'AI से पूछें' : 'Ask Agent'}
+                </button>
+              </div>
+
+              {rightTab === 'ask' ? (
+                <AskAgentPanel language={language} profile={null} />
+              ) : (
+                <WelcomeScreen language={language} />
+              )}
             </motion.div>
           )}
         </AnimatePresence>

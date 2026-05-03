@@ -3,8 +3,9 @@ Groq LLaMA Integration for Natural Language Response Generation.
 Generates conversational, human-friendly responses in user's preferred language.
 """
 
-import os
 import json
+import logging
+import os
 from typing import Optional
 
 try:
@@ -12,7 +13,11 @@ try:
     GROQ_AVAILABLE = True
 except ImportError:
     GROQ_AVAILABLE = False
-    print("⚠️ Groq package not installed. Using template-based responses.")
+
+logger = logging.getLogger(__name__)
+
+if not GROQ_AVAILABLE:
+    logger.warning("Groq package not installed. Using template-based responses.")
 
 
 class LLMResponseGenerator:
@@ -20,6 +25,7 @@ class LLMResponseGenerator:
 
     MODEL = "llama-3.3-70b-versatile"
     FALLBACK_MODEL = "llama-3.1-8b-instant"
+    REQUEST_TIMEOUT_S = float(os.getenv("LLM_TIMEOUT_S", "20"))
 
     def __init__(self):
         self.api_key = os.getenv("GROQ_API_KEY", "")
@@ -150,36 +156,36 @@ Respond helpfully and conversationally. If asking a profiling question, be warm 
         return self._call_llm(prompt)
 
     def _call_llm(self, prompt: str) -> str:
-        """Make API call to Groq LLaMA."""
+        """Make API call to Groq LLaMA with timeout + fallback model."""
         try:
             response = self.client.chat.completions.create(
                 model=self.MODEL,
                 messages=[
                     {"role": "system", "content": "You are a helpful Indian Government Scheme Advisor."},
-                    {"role": "user", "content": prompt}
+                    {"role": "user", "content": prompt},
                 ],
                 max_tokens=1024,
                 temperature=0.7,
+                timeout=self.REQUEST_TIMEOUT_S,
             )
             return response.choices[0].message.content
         except Exception as e:
-            print(f"⚠️ LLM API error: {e}")
-            # Try fallback model
+            logger.warning("LLM API error (%s); trying fallback model", e)
             try:
                 response = self.client.chat.completions.create(
                     model=self.FALLBACK_MODEL,
                     messages=[
                         {"role": "system", "content": "You are a helpful Indian Government Scheme Advisor."},
-                        {"role": "user", "content": prompt}
+                        {"role": "user", "content": prompt},
                     ],
                     max_tokens=1024,
                     temperature=0.7,
+                    timeout=self.REQUEST_TIMEOUT_S,
                 )
                 return response.choices[0].message.content
             except Exception as e2:
-                print(f"⚠️ Fallback LLM also failed: {e2}")
+                logger.error("Fallback LLM also failed: %s", e2)
                 return "I'm having trouble generating a response right now. Please try again."
-
     # --- Template-based fallbacks (no LLM needed) ---
 
     def _template_scheme_summary(self, scheme: dict, profile: dict, score_data: dict, language: str) -> str:
@@ -256,3 +262,127 @@ Respond helpfully and conversationally. If asking a profiling question, be warm 
         if language == "hi":
             return "कृपया अपनी जानकारी दें ताकि मैं आपकी मदद कर सकूं।"
         return "Please provide your information so I can help you find eligible schemes."
+
+    # --- Scheme Q&A (Ask the Agent) ---
+
+    def generate_scheme_qa(
+        self,
+        question: str,
+        relevant_schemes: list,
+        profile: dict = None,
+        language: str = "en",
+    ) -> str:
+        """Generate a comprehensive answer about government schemes/subsidies."""
+        if not self.is_available:
+            return self._template_scheme_qa(question, relevant_schemes, profile, language)
+
+        lang_instruction = (
+            "Respond in Hindi (Devanagari script)."
+            if language == "hi"
+            else "Respond in simple English."
+        )
+
+        # Build scheme context from our database
+        scheme_context = ""
+        if relevant_schemes:
+            scheme_lines = []
+            for s in relevant_schemes[:8]:
+                name = s.get("name_hi" if language == "hi" else "name", s.get("name", ""))
+                desc = s.get("description_hi" if language == "hi" else "description", s.get("description", ""))
+                benefits = s.get("benefits_hi" if language == "hi" else "benefits", s.get("benefits", ""))
+                eligibility = json.dumps(s.get("eligibility", {}), ensure_ascii=False)
+                docs = ", ".join(s.get("documents_required", [])[:5])
+                app_process = s.get("application_process", s.get("application_process_hi", "N/A"))
+                app_url = s.get("application_url", "N/A")
+                scheme_lines.append(
+                    f"- **{name}**: {desc}\n"
+                    f"  Benefits: {benefits}\n"
+                    f"  Eligibility: {eligibility}\n"
+                    f"  Documents: {docs}\n"
+                    f"  How to apply: {app_process}\n"
+                    f"  Apply URL: {app_url}"
+                )
+            scheme_context = "\n\n".join(scheme_lines)
+
+        profile_context = ""
+        if profile and any(v for v in profile.values() if v):
+            profile_context = f"""
+User Profile (use this to personalize your answer):
+- Name: {profile.get('name', 'N/A')}
+- Age: {profile.get('age', 'N/A')}
+- Gender: {profile.get('gender', 'N/A')}
+- State: {profile.get('state', 'N/A')}
+- Occupation: {profile.get('occupation', 'N/A')}
+- Annual Income: ₹{profile.get('income', 'N/A')}
+- Education: {profile.get('education', 'N/A')}
+- Category: {profile.get('category', 'N/A')}
+- Disability: {profile.get('disability', 'none')}
+"""
+
+        prompt = f"""You are SchemeSarthi, an expert AI advisor on Indian Government schemes, subsidies, and welfare programs. {lang_instruction}
+
+You have deep knowledge about all central and state government schemes in India including:
+- PM Kisan, Ayushman Bharat, PM Awas Yojana, Mudra Yojana, Sukanya Samriddhi, etc.
+- State-specific schemes, subsidies, pensions
+- Application processes, eligibility criteria, required documents
+- Recent updates and changes to schemes
+
+{f"Here are relevant schemes from our database:{chr(10)}{scheme_context}" if scheme_context else ""}
+{profile_context}
+
+User's Question: {question}
+
+Provide a helpful, accurate, and comprehensive answer. Include:
+1. Direct answer to the question
+2. Eligibility criteria (if asking about a specific scheme)
+3. Application process / how to apply
+4. Required documents
+5. Benefits / what they'll receive
+6. Any tips or important things to note
+7. Official website or portal link if known
+
+If the user's profile is available, personalize the answer — tell them whether THEY are likely eligible and why.
+If you're not sure about something, say so honestly rather than making up information.
+Keep the response well-structured with bullet points and sections. Be conversational and encouraging."""
+
+        return self._call_llm(prompt)
+
+    def _template_scheme_qa(
+        self, question: str, relevant_schemes: list, profile: dict, language: str
+    ) -> str:
+        """Fallback template when LLM is unavailable."""
+        if not relevant_schemes:
+            if language == "hi":
+                return (
+                    "मुझे आपके प्रश्न से संबंधित कोई योजना नहीं मिली। "
+                    "कृपया अधिक विशिष्ट प्रश्न पूछें या https://www.myscheme.gov.in पर जाएं।"
+                )
+            return (
+                "I couldn't find schemes matching your question. "
+                "Please try a more specific query or visit https://www.myscheme.gov.in for a complete list."
+            )
+
+        lines = []
+        if language == "hi":
+            lines.append("📋 **आपके प्रश्न से संबंधित योजनाएं:**\n")
+        else:
+            lines.append("📋 **Schemes related to your question:**\n")
+
+        for s in relevant_schemes[:5]:
+            name = s.get("name_hi" if language == "hi" else "name", s.get("name", ""))
+            desc = s.get("description_hi" if language == "hi" else "description", s.get("description", ""))
+            benefits = s.get("benefits_hi" if language == "hi" else "benefits", s.get("benefits", ""))
+            url = s.get("application_url", "")
+            lines.append(f"**{name}**")
+            lines.append(f"{desc}")
+            lines.append(f"💰 {benefits}")
+            if url:
+                lines.append(f"🔗 {url}")
+            lines.append("")
+
+        if language == "hi":
+            lines.append("\n💡 अधिक जानकारी के लिए https://www.myscheme.gov.in पर जाएं।")
+        else:
+            lines.append("\n💡 For more details, visit https://www.myscheme.gov.in")
+
+        return "\n".join(lines)

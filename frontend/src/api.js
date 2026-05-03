@@ -3,7 +3,9 @@
  * Communicates with the FastAPI backend for profiling, matching, and assistance.
  */
 
-const API_BASE = '/api'
+// In dev, Vite proxies /api -> http://localhost:8000.
+// In prod (or when serving via a different host), set VITE_API_BASE in .env.
+const API_BASE = (import.meta.env.VITE_API_BASE ?? '/api').replace(/\/$/, '')
 
 async function fetchJSON(url, options = {}) {
   const res = await fetch(url, {
@@ -71,6 +73,13 @@ export const api = {
     fetchJSON(`${API_BASE}/chat`, {
       method: 'POST',
       body: JSON.stringify({ message, profile, language, context }),
+    }),
+
+  /** Ask the Agent about any scheme/subsidy */
+  askAgent: (question, profile = null, language = 'en') =>
+    fetchJSON(`${API_BASE}/ask`, {
+      method: 'POST',
+      body: JSON.stringify({ question, profile, language }),
     }),
 
   /** Search schemes by query */
