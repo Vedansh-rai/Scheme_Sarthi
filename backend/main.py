@@ -37,6 +37,7 @@ from engine.data_gov import DataGovAPI
 from engine.negd_api import NeGDAPI
 from engine.llm import LLMResponseGenerator
 from engine.myscheme_live import MySchemeLiveAPI
+from engine.web_search import search_government_schemes, format_web_results_for_llm
 
 # --- Global instances ---
 profiler = UserProfiler()
@@ -54,7 +55,7 @@ async def lifespan(app: FastAPI):
     logger.info("Starting Government Scheme Advisor...")
     try:
         await run_in_threadpool(vector_store.initialize)
-        logger.info("ChromaDB initialized (%d documents)", vector_store.collection.count() if vector_store.collection else 0)
+        logger.info("Scheme store initialized (%d schemes indexed)", len(vector_store.schemes_data))
     except Exception as e:
         logger.warning("ChromaDB init warning: %s", e)
 
@@ -115,6 +116,7 @@ class ChatMessage(BaseModel):
     profile: Optional[UserProfile] = None
     language: Optional[str] = "en"
     context: Optional[dict] = {}
+    history: Optional[list] = []
 
 
 class AskQuery(BaseModel):
@@ -192,10 +194,13 @@ async def match_schemes(profile: UserProfile):
 
 
 def _match_schemes_sync(profile_dict: dict, language: str) -> dict:
-    # Step 1: ChromaDB semantic search
+    all_schemes = vector_store.get_all_schemes()
+    total_count = len(all_schemes)
+
+    # Step 1: ChromaDB semantic search to pre-filter candidates (fast)
     chromadb_results: list = []
     try:
-        chromadb_results = vector_store.search_by_profile(profile_dict, n_results=15)
+        chromadb_results = vector_store.search_by_profile(profile_dict, n_results=50)
     except Exception as e:
         logger.warning("ChromaDB search error: %s", e)
 
@@ -204,32 +209,48 @@ def _match_schemes_sync(profile_dict: dict, language: str) -> dict:
         profile_dict.get("state", "")
     )
 
-    # Step 3: Get all schemes for scoring
-    all_schemes = vector_store.get_all_schemes()
+    # Step 3: Build candidate set from ChromaDB hits + state/tag filtered
+    candidate_ids = {cr["scheme_id"] for cr in chromadb_results}
+    # Also include schemes that match the user's state or key profile attributes
+    user_state = profile_dict.get("state", "").lower()
+    user_occ = profile_dict.get("occupation", "").lower()
+    for s in all_schemes:
+        desc_lower = (s.get("description", "") + " " + s.get("eligibility", {}).get("raw_text", "")).lower()
+        if user_state and user_state in desc_lower:
+            candidate_ids.add(s["id"])
+        if user_occ and user_occ in desc_lower:
+            candidate_ids.add(s["id"])
+        if len(candidate_ids) >= 200:
+            break
 
-    # Step 4: NeGD validation (for top candidates)
+    candidates = [s for s in all_schemes if s["id"] in candidate_ids]
+    # Fallback: if too few candidates, use all schemes (original behavior)
+    if len(candidates) < 10:
+        candidates = all_schemes
+
+    # Step 4: NeGD validation (for top candidates only)
     negd_results: dict = {}
     if negd_api.is_available:
-        for scheme in all_schemes[:10]:
+        for scheme in candidates[:10]:
             negd_result = negd_api.validate_eligibility(scheme["id"], profile_dict)
             if negd_result:
                 negd_results[scheme["id"]] = negd_result
 
-    # Step 5: Score and rank
+    # Step 5: Score and rank candidates
     scored = matcher.rank_schemes(
-        schemes=all_schemes,
+        schemes=candidates,
         profile=profile_dict,
         chromadb_results=chromadb_results,
         data_gov_thresholds=data_gov_thresholds,
         negd_results=negd_results,
     )
 
-    # Step 6: Filter eligible
-    eligible = matcher.get_eligible_schemes(scored, min_percentage=40)
+    # Step 6: Filter eligible (lower threshold for broader results)
+    eligible = matcher.get_eligible_schemes(scored, min_percentage=30)
 
     # Step 7: Build response with full scheme details
     results = []
-    for score_data in eligible[:15]:
+    for score_data in eligible[:25]:
         scheme = vector_store.get_scheme_by_id(score_data["scheme_id"])
         if not scheme:
             continue
@@ -277,7 +298,8 @@ def _match_schemes_sync(profile_dict: dict, language: str) -> dict:
 
     return {
         "user_profile": profile_dict,
-        "total_schemes_analyzed": len(all_schemes),
+        "total_schemes_analyzed": total_count,
+        "candidates_scored": len(candidates),
         "eligible_count": len(results),
         "eligible_schemes": results,
         "data_sources_used": {
@@ -412,11 +434,27 @@ async def get_form_assistance(scheme_id: str, profile: UserProfile):
 
 @app.post("/api/chat")
 async def chat(data: ChatMessage):
-    """Conversational chat endpoint for general queries."""
+    """Conversational chat endpoint with web search fallback."""
+    profile_dict = data.profile.model_dump() if data.profile else {}
+
+    # Perform web search for real-time context
+    web_context = ""
+    try:
+        web_results = await run_in_threadpool(
+            search_government_schemes, data.message
+        )
+        if web_results:
+            web_context = format_web_results_for_llm(web_results)
+    except Exception as e:
+        logger.warning("Web search failed for chat: %s", e)
+
     response = llm.generate_chat_response(
         data.message,
         data.context or {},
-        data.language or "en"
+        data.language or "en",
+        profile=profile_dict,
+        history=data.history or [],
+        web_context=web_context,
     )
     return {"response": response}
 
@@ -488,12 +526,28 @@ async def ask_agent(data: AskQuery):
             except Exception:
                 pass
 
-    # Step 5: Generate LLM response with full context
+    # Step 4.5: Web search fallback when local DB has limited results
+    web_context = ""
+    web_searched = False
+    if len(relevant_schemes) < 3:
+        try:
+            web_results = await run_in_threadpool(
+                search_government_schemes, question
+            )
+            if web_results:
+                web_context = format_web_results_for_llm(web_results)
+                web_searched = True
+                logger.info("Web search fallback used for: %s (%d results)", question, len(web_results))
+        except Exception as e:
+            logger.warning("Web search fallback failed: %s", e)
+
+    # Step 5: Generate LLM response with full context + web fallback
     answer = llm.generate_scheme_qa(
         question=question,
         relevant_schemes=relevant_schemes[:8],
         profile=profile_dict if any(v for v in profile_dict.values() if v) else None,
         language=language,
+        web_context=web_context,
     )
 
     # Step 6: Build related schemes list for the UI
@@ -516,6 +570,7 @@ async def ask_agent(data: AskQuery):
             "chromadb": len(chromadb_results) > 0,
             "local_db": len(keyword_matches) > 0,
             "llm": llm.is_available,
+            "web_search": web_searched,
         },
     }
 

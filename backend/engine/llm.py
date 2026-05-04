@@ -1,12 +1,15 @@
 """
 Groq LLaMA Integration for Natural Language Response Generation.
 Generates conversational, human-friendly responses in user's preferred language.
+Includes web search fallback for real-time information.
 """
 
 import json
 import logging
 import os
 from typing import Optional
+
+from engine.web_search import search_government_schemes, format_web_results_for_llm
 
 try:
     from groq import Groq
@@ -138,7 +141,9 @@ Be friendly and clear. Use a numbered list format."""
         return self._call_llm(prompt)
 
     def generate_chat_response(
-        self, user_message: str, context: dict, language: str = "en"
+        self, user_message: str, context: dict, language: str = "en",
+        profile: dict = None, history: list = None,
+        web_context: str = "",
     ) -> str:
         """Generate a conversational response for the chat interface."""
         if not self.is_available:
@@ -146,12 +151,48 @@ Be friendly and clear. Use a numbered list format."""
 
         lang_instruction = "Respond in Hindi (Devanagari script)." if language == "hi" else "Respond in simple English."
 
-        prompt = f"""You are a friendly Government Scheme Advisor chatbot. {lang_instruction}
+        # Build profile context so the LLM never re-asks known info
+        profile_section = ""
+        if profile and any(v for v in profile.values() if v):
+            profile_section = f"""\n\nYou already know the following about this user (DO NOT ask for any of this again):
+- Name: {profile.get('name', 'N/A')}
+- Age: {profile.get('age', 'N/A')}
+- Gender: {profile.get('gender', 'N/A')}
+- State: {profile.get('state', 'N/A')}
+- Occupation: {profile.get('occupation', 'N/A')}
+- Annual Income: ₹{profile.get('income', 'N/A')}
+- Education: {profile.get('education', 'N/A')}
+- Category: {profile.get('category', 'N/A')}
+- Area: {profile.get('area', 'N/A')}
+"""
 
-Current context: {json.dumps(context)}
+        # Build conversation history for context
+        history_section = ""
+        if history:
+            recent = history[-6:]  # Last 6 messages for context
+            history_lines = []
+            for h in recent:
+                role = "User" if h.get("role") == "user" else "You"
+                history_lines.append(f"{role}: {h.get('text', '')[:200]}")
+            history_section = f"\n\nRecent conversation:\n" + "\n".join(history_lines)
+
+        # Web search context (fallback for real-time info)
+        web_section = f"\n\n{web_context}" if web_context else ""
+
+        prompt = f"""You are SchemeSarthi, a friendly and knowledgeable Government Scheme Advisor chatbot. {lang_instruction}
+{profile_section}{history_section}{web_section}
+
+IMPORTANT RULES:
+- NEVER ask the user for information you already have in their profile above (state, age, gender, occupation, etc.)
+- Use their profile data to give personalized, specific answers immediately
+- If they ask about a scheme, give them direct information relevant to their profile
+- Keep responses concise (3-5 sentences), helpful, and actionable
+- Reference specific schemes from your knowledge when possible
+- If web search results are provided, use them to supplement your answer with the latest information
+
 User message: {user_message}
 
-Respond helpfully and conversationally. If asking a profiling question, be warm and explain why you need the information. Keep responses concise (2-4 sentences max)."""
+Respond directly and helpfully."""
 
         return self._call_llm(prompt)
 
@@ -271,8 +312,10 @@ Respond helpfully and conversationally. If asking a profiling question, be warm 
         relevant_schemes: list,
         profile: dict = None,
         language: str = "en",
+        web_context: str = "",
     ) -> str:
-        """Generate a comprehensive answer about government schemes/subsidies."""
+        """Generate a comprehensive answer about government schemes/subsidies.
+        Uses web_context as a fallback when local DB has limited info."""
         if not self.is_available:
             return self._template_scheme_qa(question, relevant_schemes, profile, language)
 
@@ -319,6 +362,11 @@ User Profile (use this to personalize your answer):
 - Disability: {profile.get('disability', 'none')}
 """
 
+        # Web search fallback context
+        web_section = ""
+        if web_context:
+            web_section = f"\n\n{web_context}\n\nNote: Use web results to supplement your answer with the latest, real-time information. Cite sources when using web data."
+
         prompt = f"""You are SchemeSarthi, an expert AI advisor on Indian Government schemes, subsidies, and welfare programs. {lang_instruction}
 
 You have deep knowledge about all central and state government schemes in India including:
@@ -328,9 +376,16 @@ You have deep knowledge about all central and state government schemes in India 
 - Recent updates and changes to schemes
 
 {f"Here are relevant schemes from our database:{chr(10)}{scheme_context}" if scheme_context else ""}
-{profile_context}
+{profile_context}{web_section}
 
 User's Question: {question}
+
+IMPORTANT RULES:
+- NEVER ask the user for information already in their profile above (state, age, gender, occupation, etc.)
+- Use their profile data to give personalized, specific answers immediately
+- Give direct, actionable answers — don't ask clarifying questions unless truly necessary
+- If their state is known, give state-specific application details directly
+- If web search results are available, use them to provide the most up-to-date information
 
 Provide a helpful, accurate, and comprehensive answer. Include:
 1. Direct answer to the question

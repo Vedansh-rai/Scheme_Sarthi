@@ -145,14 +145,21 @@ class EligibilityMatcher:
         # --- 5. Occupation check ---
         occupation = profile.get("occupation", "").lower()
         eligible_occupations = [o.lower() for o in eligibility.get("occupation", [])]
-        if not eligible_occupations or occupation in eligible_occupations:
+        if not eligible_occupations:
+            # Open to all occupations
             score += self.WEIGHTS["occupation"]
-            if eligible_occupations:
-                reasons.append(f"Occupation '{occupation}' is eligible for this scheme")
+        elif occupation and any(
+            occupation in o or o in occupation
+            for o in eligible_occupations
+        ):
+            score += self.WEIGHTS["occupation"]
+            reasons.append(f"Occupation '{occupation}' is eligible for this scheme")
         else:
-            _hard(
-                f"Occupation '{occupation}' is not in eligible list: {', '.join(eligible_occupations)}"
+            # Soft disqualifier — many CSV schemes have imprecise occupation data
+            _soft(
+                f"Occupation '{occupation}' may not match: {', '.join(eligible_occupations)}"
             )
+            score += self.WEIGHTS["occupation"] * 0.3  # Partial credit
 
         # --- 6. Category check ---
         category = profile.get("category", "").lower()

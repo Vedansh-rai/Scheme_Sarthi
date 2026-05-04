@@ -69,17 +69,17 @@ export const api = {
     }),
 
   /** Conversational chat */
-  chat: (message, profile = null, language = 'en', context = {}) =>
+  chat: (message, profile = null, language = 'en', context = {}, history = []) =>
     fetchJSON(`${API_BASE}/chat`, {
       method: 'POST',
-      body: JSON.stringify({ message, profile, language, context }),
+      body: JSON.stringify({ message, profile, language, context, history }),
     }),
 
   /** Ask the Agent about any scheme/subsidy */
-  askAgent: (question, profile = null, language = 'en') =>
+  askAgent: (question, profile = null, language = 'en', history = []) =>
     fetchJSON(`${API_BASE}/ask`, {
       method: 'POST',
-      body: JSON.stringify({ question, profile, language }),
+      body: JSON.stringify({ question, profile, language, history }),
     }),
 
   /** Search schemes by query */
